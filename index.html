@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Conversor MXN ⇄ USD</title>
+
+  <style>
+    /* ===========================
+       VARIABLES DE TEMA (CSS)
+       =========================== */
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb; /* Botón pesos→dólares */
+      --success: #16a34a; /* Botón verde dólares→pesos */
+      --ring: rgba(37, 99, 235, .35);
+      --border: #e5e7eb;
+      --kbd: #f3f4f6;
+      --shadow: 0 10px 25px rgba(0,0,0,.08);
+      --shadow-press: 0 6px 14px rgba(0,0,0,.12);
+    }
+    /* Tema oscuro */
+    .dark {
+      --bg: #0b1220;
+      --card: #0f172a;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #22c55e;
+      --ring: rgba(59,130,246,.35);
+      --border: #1f2937;
+      --kbd: #111827;
+      --shadow: 0 10px 25px rgba(0,0,0,.45);
+      --shadow-press: 0 6px 14px rgba(0,0,0,.55);
+    }
+
+    /* ============ RESET BÁSICO ============ */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    img { max-width: 100%; display: block; }
+
+    /* ============ LAYOUT ============ */
+    .wrap {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 960px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: clip;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      width: 44px; height: 44px;
+      border-radius: 12px;             /* Bordes redondeados en imagen */
+      border: 1px solid var(--border);
+    }
+    .brand h1 {
+      font-size: 18px;
+      margin: 0;
+    }
+    .sub {
+      font-size: 13px; color: var(--muted); margin-top: 2px;
+    }
+
+    /* Interruptor de tema (claro/oscuro) */
+    .theme {
+      display: inline-flex; align-items: center; gap: 10px; user-select: none;
+      font-size: 14px; color: var(--muted);
+    }
+    .switch {
+      position: relative; width: 50px; height: 28px;
+      background: var(--kbd); border: 1px solid var(--border);
+      border-radius: 999px; cursor: pointer;
+    }
+    .switch input { display: none; }
+    .knob {
+      position: absolute; top: 2px; left: 2px;
+      width: 22px; height: 22px; border-radius: 999px;
+      background: var(--card);
+      box-shadow: 0 2px 6px rgba(0,0,0,.15);
+      transition: transform .25s ease;
+    }
+    .switch input:checked + .knob { transform: translateX(22px); }
+
+    /* Contenido */
+    .content {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 24px;
+      padding: 24px;
+    }
+    @media (max-width: 840px) {
+      .content { grid-template-columns: 1fr; }
+    }
+
+    /* Panel izquierdo: entrada y acciones */
+    .left {
+      display: grid;
+      gap: 16px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .field {
+      display: grid; gap: 6px;
+    }
+    label { font-size: 14px; color: var(--muted); }
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text);
+      font-size: 18px;
+      outline: none;
+      transition: box-shadow .15s ease, border-color .15s ease;
+    }
+    input[type="text"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 6px var(--ring);
+    }
+    .note { font-size: 13px; color: var(--muted); }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .btn {
+      padding: 14px 16px;
+      border: 1px solid transparent;
+      border-radius: 12px;              /* Bordes redondeados en botones */
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .06s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
+      box-shadow: var(--shadow);
+      will-change: transform;
+      user-select: none;
+    }
+    .btn:active {
+      transform: translateY(1px) scale(.99);  /* Animación sutil al presionar */
+      box-shadow: var(--shadow-press);
+    }
+    .btn:hover { filter: brightness(1.02); }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: var(--success); color: #06240f; }
+
+    .rate {
+      padding: 12px;
+      background: color-mix(in srgb, var(--primary) 7%, transparent);
+      border: 1px dashed color-mix(in srgb, var(--primary) 35%, var(--border));
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    /* Panel derecho: keypad numérico */
+    .right {
+      display: grid; gap: 12px;
+    }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .key {
+      padding: 16px;
+      text-align: center;
+      background: var(--kbd);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 18px;
+      transition: transform .06s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
+      box-shadow: var(--shadow);
+      user-select: none;
+    }
+    .key:hover { background: color-mix(in srgb, var(--kbd) 80%, white); }
+    .key:active { transform: translateY(1px) scale(.99); box-shadow: var(--shadow-press); }
+    .key.wide { grid-column: span 2; }
+
+    /* Toast / Bienvenida */
+    .toast {
+      position: fixed; inset-inline: 0; top: 16px; margin-inline: auto;
+      width: min(560px, calc(100% - 32px));
+      display: grid; gap: 6px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 12px 14px;
+      opacity: 0; transform: translateY(-10px);
+      pointer-events: none;
+      transition: opacity .25s ease, transform .25s ease;
+      z-index: 40;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    .footer {
+      padding: 18px 24px;
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      font-size: 12px; color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--kbd);
+    }
+    .links { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="card" role="application" aria-label="Conversor de divisas MXN a USD y viceversa">
+      <!-- ======================
+           ENCABEZADO / TEMA
+           ====================== -->
+      <div class="header">
+        <div class="brand">
+          <!-- Imagen inline (SVG embebido como data URI) con bordes redondeados -->
+          <img alt="Logotipo del conversor" src='data:image/svg+xml;utf8,
+            <svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88">
+              <defs>
+                <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#22c55e"/>
+                  <stop offset="100%" stop-color="#2563eb"/>
+                </linearGradient>
+              </defs>
+              <rect x="0" y="0" width="88" height="88" rx="16" fill="url(%23g)"/>
+              <g fill="white" opacity="0.95">
+                <circle cx="28" cy="44" r="10"/>
+                <circle cx="60" cy="44" r="10"/>
+                <rect x="22" y="41" width="44" height="6" rx="3"/>
+              </g>
+            </svg>'/>
+          <div>
+            <h1>Conversor MXN ⇄ USD</h1>
+            <div class="sub">Tipo de cambio actualizado desde API pública</div>
+          </div>
+        </div>
+
+        <!-- Interruptor de tema -->
+        <label class="theme" title="Cambiar tema claro/oscuro">
+          <span>Modo</span>
+          <div class="switch">
+            <input id="themeToggle" type="checkbox" aria-label="Cambiar tema"/>
+            <span class="knob"></span>
+          </div>
+        </label>
+      </div>
+
+      <!-- ======================
+           CONTENIDO
+           ====================== -->
+      <div class="content">
+        <!-- IZQUIERDA: Entrada, botones y cambio -->
+        <section class="left">
+          <div class="row">
+            <div class="field">
+              <label for="amount">Monto</label>
+              <input id="amount" type="text" inputmode="decimal" placeholder="Ej. 1500.00" aria-describedby="amountHelp">
+              <div id="amountHelp" class="note">Puedes escribir o usar el panel numérico.</div>
+            </div>
+            <div class="field">
+              <label>Dirección</label>
+              <div class="row">
+                <button id="mxnToUsd" class="btn btn-primary" title="Convertir de pesos a dólares">MXN → USD</button>
+                <!-- Botón verde requerido para dólares→pesos -->
+                <button id="usdToMxn" class="btn btn-success" title="Convertir de dólares a pesos">USD → MXN</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rate" id="rateBox" aria-live="polite">
+            Obteniendo tipo de cambio actual…
+          </div>
+
+          <div class="field">
+            <label for="result">Resultado</label>
+            <input id="result" type="text" readonly placeholder="Aquí verás el resultado">
+            <div class="note">Consejo: pulsa cualquier botón para convertir usando el tipo más reciente.</div>
+          </div>
+        </section>
+
+        <!-- DERECHA: Teclado numérico -->
+        <aside class="right" aria-label="Panel de números">
+          <div class="keypad" id="keypad">
+            <!-- Fila 1 -->
+            <button class="key" data-k="7">7</button>
+            <button class="key" data-k="8">8</button>
+            <button class="key" data-k="9">9</button>
+            <!-- Fila 2 -->
+            <button class="key" data-k="4">4</button>
+            <button class="key" data-k="5">5</button>
+            <button class="key" data-k="6">6</button>
+            <!-- Fila 3 -->
+            <button class="key" data-k="1">1</button>
+            <button class="key" data-k="2">2</button>
+            <button class="key" data-k="3">3</button>
+            <!-- Fila 4 -->
+            <button class="key wide" data-k="0">0</button>
+            <button class="key" data-k=".">.</button>
+            <!-- Fila 5 -->
+            <button class="key" data-k="back">⌫</button>
+            <button class="key wide" data-k="clear">Limpiar</button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- ======================
+           PIE
+           ====================== -->
+      <div class="footer">
+        <span class="pill" id="lastUpdated">Actualizado: —</span>
+        <div class="links">
+          <span>Fuente: </span>
+          <a href="https://www.frankfurter.app" target="_blank" rel="noopener">Frankfurter API</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast / mensaje bienvenida -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <strong>¡Bienvenida/o!</strong>
+    <span>Ingresa un monto, elige la dirección de conversión y listo. Usa el interruptor para modo oscuro.</span>
+  </div>
+
+  <script>
+    /* =========================================================
+       UTILIDADES Y ESTADO GLOBAL (código organizado y reusable)
+       ========================================================= */
+
+    // Estado de la app: último tipo de cambio y fecha
+    const state = {
+      rate_MXN_USD: null,   // cuántos USD por 1 MXN
+      rate_USD_MXN: null,   // cuántos MXN por 1 USD
+      lastDate: null
+    };
+
+    // Elementos de UI (cache)
+    const $amount = document.getElementById('amount');
+    const $result = document.getElementById('result');
+    const $mxnToUsd = document.getElementById('mxnToUsd');
+    const $usdToMxn = document.getElementById('usdToMxn');
+    const $rateBox = document.getElementById('rateBox');
+    const $lastUpdated = document.getElementById('lastUpdated');
+    const $keypad = document.getElementById('keypad');
+    const $toast = document.getElementById('toast');
+    const $themeToggle = document.getElementById('themeToggle');
+
+    /**
+     * Mostrar un toast (mensaje flotante) por un tiempo.
+     * @param {string} text
+     * @param {number} ms
+     */
+    function showToast(text, ms = 3200) {
+      $toast.children[1].textContent = text;
+      $toast.classList.add('show');
+      setTimeout(() => $toast.classList.remove('show'), ms);
+    }
+
+    /**
+     * Formatea números con separadores y hasta 4 decimales (ajustable).
+     * @param {number} n
+     * @param {number} max
+     */
+    function fmt(n, max = 4) {
+      return new Intl.NumberFormat('es-MX', { maximumFractionDigits: max }).format(n);
+    }
+
+    /**
+     * Valida y obtiene el monto desde el input.
+     * Devuelve número o null si inválido.
+     */
+    function getAmount() {
+      const raw = $amount.value.replace(/\s+/g, '');
+      if (!raw) return null;
+      const value = Number(raw.replace(',', '.'));
+      return Number.isFinite(value) ? value : null;
+    }
+
+    /**
+     * Pinta en la UI el detalle del tipo de cambio.
+     */
+    function renderRateBox() {
+      if (state.rate_USD_MXN && state.rate_MXN_USD) {
+        $rateBox.innerHTML =
+          `1 USD = <strong>${fmt(state.rate_USD_MXN, 6)} MXN</strong> &nbsp;•&nbsp; 1 MXN = <strong>${fmt(state.rate_MXN_USD, 6)} USD</strong>`;
+      }
+      if (state.lastDate) {
+        $lastUpdated.textContent = 'Actualizado: ' + new Date(state.lastDate).toLocaleString('es-MX');
+      }
+    }
+
+    /**
+     * Obtiene el tipo de cambio actual desde la API Frankfurter.
+     * - Sin clave y con CORS habilitado.
+     * - https://api.frankfurter.app/latest?from=USD&to=MXN
+     */
+    async function fetchRates() {
+      try {
+        const url1 = 'https://api.frankfurter.app/latest?from=USD&to=MXN';
+        const url2 = 'https://api.frankfurter.app/latest?from=MXN&to=USD';
+        const [r1, r2] = await Promise.all([fetch(url1), fetch(url2)]);
+        if (!r1.ok || !r2.ok) throw new Error('No se pudo obtener el tipo de cambio.');
+        const d1 = await r1.json();
+        const d2 = await r2.json();
+        state.rate_USD_MXN = d1.rates?.MXN ?? null;
+        state.rate_MXN_USD = d2.rates?.USD ?? null;
+        state.lastDate = d1.date || d2.date || new Date().toISOString();
+        renderRateBox();
+      } catch (err) {
+        console.error(err);
+        $rateBox.textContent = 'Error al obtener el tipo de cambio. Reintenta más tarde.';
+      }
+    }
+
+    /**
+     * Convierte de MXN→USD o USD→MXN según la dirección.
+     * @param {"MXN_TO_USD"|"USD_TO_MXN"} direction
+     */
+    function convert(direction) {
+      const amount = getAmount();
+      if (amount === null || amount < 0) {
+        showToast('Ingresa un monto válido (número positivo).', 2600);
+        $result.value = '';
+        $amount.focus();
+        return;
+      }
+      if (direction === 'MXN_TO_USD') {
+        if (!state.rate_MXN_USD) { showToast('Tipo de cambio no disponible aún.'); return; }
+        const out = amount * state.rate_MXN_USD;
+        $result.value = `${fmt(out, 4)} USD`;
+      } else {
+        if (!state.rate_USD_MXN) { showToast('Tipo de cambio no disponible aún.'); return; }
+        const out = amount * state.rate_USD_MXN;
+        $result.value = `${fmt(out, 4)} MXN`;
+      }
+    }
+
+    /**
+     * Maneja pulsaciones del keypad y actualiza el input.
+     * - Acepta dígitos, punto decimal, borrar y limpiar.
+     */
+    function handleKeypadInput(k) {
+      if (k === 'clear') {
+        $amount.value = '';
+        $result.value = '';
+        return;
+      }
+      if (k === 'back') {
+        $amount.value = $amount.value.slice(0, -1);
+        return;
+      }
+      if (k === '.') {
+        if ($amount.value.includes('.')) return;
+        if ($amount.value === '') $amount.value = '0';
+        $amount.value += '.';
+        return;
+      }
+      // Solo dígitos
+      if (/^\d$/.test(k)) {
+        // Evitar ceros a la izquierda innecesarios
+        if ($amount.value === '0') $amount.value = '';
+        $amount.value += k;
+      }
+    }
+
+    /**
+     * Aplica el tema guardado o el preferido del sistema.
+     */
+    function initTheme() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const dark = saved ? saved === 'dark' : prefersDark;
+      document.documentElement.classList.toggle('dark', dark);
+      $themeToggle.checked = dark;
+    }
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    }
+
+    /* ============================
+       INICIALIZACIÓN DE LA APP
+       ============================ */
+    window.addEventListener('DOMContentLoaded', async () => {
+      initTheme();                 // 1) Tema
+      showToast('Bienvenido/a 👋 Conversor listo.'); // 2) Mensaje bienvenida
+      await fetchRates();          // 3) Traer tipos de cambio
+      // Enfocar el campo de monto para rapidez
+      $amount.focus();
+    });
+
+    /* ============================
+       EVENTOS DE INTERFAZ
+       ============================ */
+    // Botones de conversión
+    $mxnToUsd.addEventListener('click', () => convert('MXN_TO_USD'));
+    $usdToMxn.addEventListener('click', () => convert('USD_TO_MXN'));
+
+    // Keypad
+    $keypad.addEventListener('click', (e) => {
+      const btn = e.target.closest('.key');
+      if (!btn) return;
+      const key = btn.getAttribute('data-k');
+      handleKeypadInput(key);
+    });
+
+    // Enter en el input → MXN → USD por defecto
+    $amount.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        convert('MXN_TO_USD');
+      }
+    });
+
+    // Interruptor de tema
+    $themeToggle.addEventListener('change', toggleTheme);
+
+    // Refrescar tipo de cambio cada 10 minutos (opcional, mejora UX)
+    setInterval(fetchRates, 10 * 60 * 1000);
+  </script>
+</body>
+</html>
